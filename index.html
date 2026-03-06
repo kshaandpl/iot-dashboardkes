@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>IoT Monitoring</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family:Arial;
+background:#0f172a;
+color:white;
+margin:0;
+}
+
+header{
+text-align:center;
+padding:20px;
+font-size:26px;
+background:#020617;
+}
+
+.container{
+max-width:1200px;
+margin:auto;
+padding:20px;
+}
+
+.cards{
+display:flex;
+gap:20px;
+flex-wrap:wrap;
+margin-bottom:25px;
+}
+
+.card{
+flex:1;
+min-width:200px;
+background:#1e293b;
+padding:20px;
+border-radius:10px;
+text-align:center;
+}
+
+.value{
+font-size:36px;
+margin-top:10px;
+font-weight:bold;
+}
+
+.chartBox{
+background:#1e293b;
+padding:20px;
+border-radius:10px;
+margin-bottom:25px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+background:#1e293b;
+}
+
+th,td{
+padding:10px;
+border-bottom:1px solid #334155;
+text-align:center;
+}
+
+th{
+background:#020617;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+🌐 IoT Sensor Monitoring
+</header>
+
+<div class="container">
+
+<div class="cards">
+
+<div class="card">
+Lux
+<div class="value" id="lux">--</div>
+</div>
+
+<div class="card">
+Temperature
+<div class="value" id="temp">-- °C</div>
+</div>
+
+<div class="card">
+Humidity
+<div class="value" id="hum">-- %</div>
+</div>
+
+</div>
+
+<div class="chartBox">
+<canvas id="chart"></canvas>
+</div>
+
+<h2>Last 5 Data</h2>
+
+<table>
+
+<thead>
+<tr>
+<th>Time</th>
+<th>Lux</th>
+<th>Temp</th>
+<th>Humidity</th>
+</tr>
+</thead>
+
+<tbody id="tableData"></tbody>
+
+</table>
+
+</div>
+
+<script>
+
+const channelID="3191016"
+const readAPI="RJKBDN7SCYNWF4BO"
+
+const url=`https://api.thingspeak.com/channels/${channelID}/feeds.json?api_key=${readAPI}&results=5`
+
+let chart
+
+function formatDate(dateString){
+
+let d=new Date(dateString)
+
+return d.toLocaleString("id-ID",{
+day:"2-digit",
+month:"short",
+year:"numeric",
+hour:"2-digit",
+minute:"2-digit"
+})
+
+}
+
+function loadData(){
+
+fetch(url)
+.then(res=>res.json())
+.then(data=>{
+
+let feeds=data.feeds
+
+let lux=[]
+let temp=[]
+let hum=[]
+let labels=[]
+
+feeds.forEach(f=>{
+
+labels.push(formatDate(f.created_at))
+lux.push(f.field1)
+temp.push(f.field2)
+hum.push(f.field3)
+
+})
+
+let last=feeds[feeds.length-1]
+
+document.getElementById("lux").innerHTML=last.field1
+document.getElementById("temp").innerHTML=last.field2
+document.getElementById("hum").innerHTML=last.field3
+
+
+if(!chart){
+
+chart=new Chart(document.getElementById("chart"),{
+
+type:"line",
+
+data:{
+labels:labels,
+datasets:[
+{
+label:"Lux",
+data:lux
+},
+{
+label:"Temp",
+data:temp
+},
+{
+label:"Humidity",
+data:hum
+}
+]
+}
+
+})
+
+}else{
+
+chart.data.labels=labels
+chart.data.datasets[0].data=lux
+chart.data.datasets[1].data=temp
+chart.data.datasets[2].data=hum
+chart.update()
+
+}
+
+
+let table=""
+
+feeds.slice().reverse().forEach(d=>{
+
+table+=`
+<tr>
+<td>${formatDate(d.created_at)}</td>
+<td>${d.field1}</td>
+<td>${d.field2}</td>
+<td>${d.field3}</td>
+</tr>
+`
+
+})
+
+document.getElementById("tableData").innerHTML=table
+
+})
+
+}
+
+loadData()
+
+setInterval(loadData,300000)
+
+</script>
+
+</body>
+</html>
